@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> task manger - To-Do</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; background-color: #f8f9fa; }
+        h1 { color: #212529; text-align: center; margin-bottom: 30px; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; font-size: 16px; border: 1px solid #ced4da; border-radius: 6px; outline: none; }
+        input:focus { border-color: #80bdff; box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25); }
+        button { padding: 12px 24px; font-size: 16px; background-color: #28a745; color: white; border: none; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background-color: #218838; }
+        ul { list-style: none; padding: 0; }
+        li { background: white; padding: 15px; margin-bottom: 10px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #dee2e6; }
+        .completed { text-decoration: line-through; color: #6c757d; opacity: 0.7; }
+        .actions { display: flex; gap: 8px; }
+        .actions button { font-size: 14px; padding: 6px 12px; background-color: #007bff; }
+        .actions button:hover { background-color: #0069d9; }
+        .actions button.delete { background-color: #dc3545; }
+        .actions button.delete:hover { background-color: #c82333; }
+    </style>
+</head>
+<body>
+
+    <h1>📋 my own task manger</h1>
+
+    <div class="input-group">
+        <input type="text" id="taskTitle" placeholder="اكتب مهمة جديدة هنا...">
+        <button onclick="addTask()">add</button>
+        <button onclick="toggleTask(id)">list</button>
+
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <script>
+        const API_URL = 'http://localhost:8001/api/tasks';
+
+        async function fetchTasks() {
+            try {
+                const response = await fetch(API_URL);
+                const tasks = await response.json();
+                const taskList = document.getElementById('taskList');
+                taskList.innerHTML = ''; 
+
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.innerHTML = `
+                        <span class="${task.done ? 'completed' : ''}">${task.id}. ${task.title}</span>
+                        <div class="actions">
+                            <button onclick="toggleTask(${task.id})">${task.done ? 'back' : 'done'}</button>
+                            <button class="delete" onclick="deleteTask(${task.id})">delete</button>
+                        </div>
+                    `;
+                    taskList.appendChild(li);
+                });
+            } catch (error) {
+                console.error('error to list:', error);
+            }
+        }
+
+        async function addTask() {
+            const titleInput = document.getElementById('taskTitle');
+            const title = titleInput.value.trim();
+            if (!title) return alert('write the task!');
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title })
+            });
+
+            titleInput.value = '';
+            fetchTasks(); 
+        }
+
+        async function toggleTask(id) {
+            await fetch(`${API_URL}/${id}`, { method: 'PUT' });
+            fetchTasks(); 
+        }
+
+        
+        async function deleteTask(id) {
+            if (confirm('are you sure to delete?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                fetchTasks(); 
+            }
+        }
+
+        fetchTasks();
+    </script>
+</body>
+</html>
